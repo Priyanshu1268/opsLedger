@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from app.agent.orchestrator import handle_message
 
 from app.database.db import Base, engine, get_db
 from app.database.models import Customer, Account, Order, Shipment, Refund
@@ -27,6 +28,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class ChatRequest(BaseModel):
+    session_id: str = "default"
+    message: str
+    chaos_mode: bool = False
 
 class EligibilityRequest(BaseModel):
     order_id: str
@@ -137,6 +142,25 @@ def refund_execute_api(
         db
     )
 
+
+@app.get("/")
+def root():
+    return {
+        "service": "OpsLedger API",
+        "status": "running",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
+@app.post("/agent/chat")
+def agent_chat_api(request: ChatRequest, db: Session = Depends(get_db)):
+    return handle_message(
+        session_id=request.session_id,
+        message=request.message,
+        db=db,
+        chaos_mode=request.chaos_mode,
+    )
 
 @app.get("/rag/search")
 def rag_search_api(q: str, top_k: int = 4):
