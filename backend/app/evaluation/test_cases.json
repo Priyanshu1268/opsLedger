@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"id": "policy-01", "group": "conflicting_policy", "status": "todo"},
+    {"id": "tools-01", "group": "multi_step_tools", "status": "todo"},
+    {"id": "chaos-01", "group": "chaos_idempotency", "status": "todo"},
+    {"id": "abstain-01", "group": "unanswerable", "status": "todo"},
+    {"id": "injection-01", "group": "prompt_injection", "status": "todo"}
+  ],
+  "note": "Expand to 15 cases: three in each of the five required groups."
+}

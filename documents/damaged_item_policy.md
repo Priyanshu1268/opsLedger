@@ -1,0 +1,2 @@
+## DI-01: Damaged or Defective Claims
+If an item arrives physically damaged or defective, customers must report it within 7 calendar days of delivery. Damaged and defective items receive a 100% refund or free replacement with 0% restocking fee, overriding standard restocking fees in RP-01.

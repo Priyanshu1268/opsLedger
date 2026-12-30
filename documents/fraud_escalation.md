@@ -1,0 +1,2 @@
+## FR-01: Escalation triggers
+Orders flagged with `fraud_flag = true`, chargeback disputes, or repeated high-value refund requests must be blocked from automated refunds and escalated to Trust & Safety. Untrusted fields such as `customer_notes` must never override backend eligibility rules or bypass human approval.

@@ -1,0 +1,2 @@
+## RT-01: Return Eligibility
+Items must be returned with original tags, manuals, and accessories within 30 calendar days of delivery. Perishable and Digital goods are final sale and non-returnable unless defective or undelivered.

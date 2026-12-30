@@ -1,0 +1,2 @@
+## PM-01: Refund Disbursement & Duplicate Prevention
+Approved refunds are returned to the original payment method within 5 to 7 business days. Every refund execution requires a unique idempotency key and human approval confirmation. An order may never be refunded twice.

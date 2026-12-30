@@ -1,0 +1,2 @@
+## ADD-01: Electronics Return Window Update (Effective 2026-12-15)
+Effective December 15, 2026, this addendum partially replaces RP-01 in refund_policy.md and returns_policy.md. For Electronics category orders delivered on or after 2026-12-15, the standard return window is shortened from 30 calendar days to 14 calendar days. A 15% restocking fee still applies after day 7 for opened, non-defective Electronics. Defective items and Enterprise tier accounts remain exempt under RP-02.

@@ -1,0 +1,2 @@
+## WA-01: Coverage
+Electronics carry a 1-year limited manufacturer warranty covering hardware defects from the delivery date. Warranty excludes accidental physical damage, liquid exposure, and unauthorized modifications. Claims require the original order ID and are handled through replacement rather than standard cash refund after the return window closes.
