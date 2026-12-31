@@ -1,31 +1,24 @@
+from app.rag.ingestion import load_all_chunks
+from app.rag.retrieval import retriever
+from app.rag.citations import format_citation, detect_conflict
 
-from app.rag.ingestion import load_policy_documents
-from app.rag.retrieval import search_documents
-from app.rag.citations import format_citation
+
+def test_retrieval_standard_refund_window():
+    chunks = load_all_chunks()
+    assert len(chunks) >= 12
+    results = retriever.search("What is the standard refund window?", top_k=4)
+    assert len(results) > 0
+    assert any(r["document"] == "refund_policy.md" for r in results)
+    citation = format_citation(results[0])
+    assert citation.startswith("[") and "—" in citation and citation.endswith("]")
 
 
-# Load policy documents
-documents = load_policy_documents()
+def test_retrieval_conflict_detection():
+    results = retriever.search("restocking fee after 14 days defective", top_k=4)
+    assert detect_conflict(results) is True
 
-# Customer question
-query = "What is the standard refund window?"
 
-# Retrieve relevant sections
-results = search_documents(
-    query=query,
-    documents=documents,
-    limit=3
-)
-
-print("\nCustomer Question:", query)
-print("\nRetrieved Policy Sections:")
-
-for result in results:
-    print("\nScore:", round(result["score"], 4))
-    print("Document:", result["document"])
-    print("Section:", result["section"])
-    print("Citation:", format_citation(
-        result["document"],
-        result["section"]
-    ))
-    print("Content:", result["content"])
+if __name__ == "__main__":
+    test_retrieval_standard_refund_window()
+    test_retrieval_conflict_detection()
+    print("Retrieval tests passed!")

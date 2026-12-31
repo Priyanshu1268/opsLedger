@@ -1,1 +1,25 @@
-venv/\n__pycache__/\n*.py[cod]\n.env\nnode_modules/\ndist/\n*.db\n.pytest_cache/\n
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.db-wal
+*.db-shm
+
+# Frontend
+node_modules/
+dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
