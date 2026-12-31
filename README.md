@@ -1,126 +1,436 @@
-# OpsLedger — AI-Powered E-Commerce Support & Refund Operations Platform
+# OpsLedger — AI-Powered Operations Support Agent
 
-OpsLedger is a production-style AI operations platform built for the AntBox AI Engineer Intern Take-Home Assignment. It combines a **bounded multi-turn AI agent**, **hybrid BM25 + TF-IDF cosine RAG with Reciprocal Rank Fusion**, a **deterministic Python refund eligibility engine**, **server-side human approval workflows**, **database-level idempotency**, **real Chaos Mode fault recovery**, **prompt-injection defense**, and an **enterprise 11-page React + Tailwind SaaS dashboard**.
+OpsLedger is an AI-powered e-commerce operations platform that helps support teams answer customer queries using operational policies, inspect order data, evaluate refund eligibility, and execute approved refunds safely.
 
-> **Zero paid API key required.** Core retrieval, policy precedence, refund calculations, safety guards, and Chaos Mode run deterministically out of the box. Local Ollama models are optionally supported via `LLM_PROVIDER=ollama`.
+It combines **Hybrid Retrieval-Augmented Generation (RAG), a multi-turn AI agent, deterministic Python business rules, database-backed tools, human approval, Chaos Mode recovery, prompt-injection protection, and automated evaluations**.
 
----
+Built for the **AntBox AI Engineer Intern Take-Home Assignment**.
 
-## Core Problems Solved
-1. **Hallucination-free refund math:** Eligibility rules, return windows, tier overrides, regional exceptions, and integer paise calculations run strictly in Python (`app/tools/eligibility.py`), never inside an LLM.
-2. **Conflicting policy resolution:** Handles real conflicts (`RP-01` vs `RP-02`/`DI-01`/`AT-01`) and the dated addendum (`policy_addendum_2026-12-15.md` / `ADD-01` superseding `RP-01` & `RT-01` for Electronics delivered on or after `2026-12-15`).
-3. **Financial safety:** Mandatory server-side human approval (`PENDING → APPROVED/REJECTED → EXECUTED/FAILED`), unique idempotency keys, and a **database-level partial unique index** (`uq_active_refund_per_order`) prevent duplicate refunds even under concurrent requests or frontend bypasses.
-4. **Resilience under partial failures:** Real Chaos Mode backend fixtures test exponential-backoff retries (`ORD-CHAOS-503`) and shipment-cancel compensation after refund gateway timeout (`ORD-CHAOS-PARTIAL`).
-5. **Indirect prompt-injection defense:** Three seeded malicious payloads inside untrusted `customer_notes` are scanned, isolated, ignored, and audited.
+> **No paid API key required.** Core retrieval, policy validation, refund calculations, safety checks, and recovery workflows operate without requiring a paid hosted LLM.
 
 ---
 
-## Tech Stack
-- **Frontend:** React 19, Vite, Tailwind CSS v4, React Router, Axios, Lucide React, Recharts, React Hook Form, Zod, Framer Motion
-- **Backend:** Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2.x
-- **Database:** SQLite (WAL mode for local dev), PostgreSQL-ready for production (`render.yaml`)
-- **RAG & Safety:** `rank-bm25`, `numpy` TF-IDF cosine vectors, Reciprocal Rank Fusion (RRF), regex + isolation prompt-injection guard, grounding verifier
+## Live Demo
+
+| Component | Link |
+|---|---|
+| Frontend Application | https://ops-ledger-chi.vercel.app |
+| Backend API | https://opsledger-tlrm.onrender.com |
+| API Documentation | https://opsledger-tlrm.onrender.com/docs |
+| Health Check | https://opsledger-tlrm.onrender.com/health |
+| GitHub Repository | https://github.com/priyanshu1268/opsLedger |
 
 ---
 
-## All 11 Application Pages
-1. **Overview Dashboard** — 8 live KPI cards, 6 Recharts visualizations, pending approvals, system health, recent activity
-2. **AI Support Workspace** — 3-panel workspace (conversation history & presets, multi-turn markdown chat with citations & approval modal, live context & tool trace inspector)
-3. **Orders Management** — Search, filters, sorting, pagination, detailed order drawer with eligibility breakdown
-4. **Customers** — Tier/region/fraud filters, order/refund history, editable untrusted customer notes
-5. **Shipments** — Tracking IDs, carriers, delayed/cancelled status filters, detail drawer
-6. **Refunds & Approvals** — Filterable refund ledger + interactive server-side Approval Queue
-7. **Policy Knowledge Base** — All 10 operational policies, conflict/addendum/superseded highlights, interactive hybrid/BM25/vector search tester
-8. **Execution Traces** — Structured timeline of tool calls, retrieval scores, retries, grounding scores, and latency
-9. **Evaluations** — Run `mandatory_15` or `extended_35` directly from UI with group-wise bar chart and p50/p95 latency
-10. **Audit Logs** — Filterable immutable security, approval, refund, idempotency, and Chaos Mode events
-11. **Settings** — Zod-validated config, AI/DB health status, Chaos Mode toggle & live Scenario A/B runners
+## Problem Statement
+
+Customer support operations require consulting multiple policy documents, checking order and shipment information, calculating refund eligibility, and executing sensitive financial actions.
+
+A basic chatbot can:
+- Misinterpret conflicting policies.
+- Generate unsupported answers.
+- Calculate incorrect refund amounts.
+- Execute actions without approval.
+- Fail during external service interruptions.
+- Issue duplicate refunds.
+- Follow malicious instructions hidden inside customer data.
+
+OpsLedger addresses these problems by keeping business rules in backend code, grounding policy answers in document citations, enforcing approval and idempotency, and isolating untrusted data.
 
 ---
 
-## Quick Start (Local Development)
+## Key Features
 
-### 1. Backend (Windows PowerShell)
+### 1. Policy Knowledge Base & Hybrid RAG
+
+- Indexes 10 operational Markdown policy documents.
+- Uses BM25 lexical search and TF-IDF cosine similarity.
+- Combines retrieval results using Reciprocal Rank Fusion (RRF).
+- Handles conflicting policies and dated addendums.
+- Provides inline document and section citations.
+- Abstains when policy information is insufficient.
+- Uses grounding verification to prevent unsupported claims and fabricated citations.
+
+### 2. Multi-Turn AI Agent
+
+- Maintains conversation context and persistent memory.
+- Requests missing information, such as an Order ID.
+- Supports follow-up questions and order switching.
+- Coordinates policy retrieval and backend tools.
+- Enforces a bounded agent execution loop.
+- Records agent execution traces.
+
+### 3. Database & Business Tools
+
+The database contains customer accounts, orders, shipments, historical refunds, approvals, and audit records.
+
+| Tool | Responsibility |
+|---|---|
+| Order Lookup | Retrieves order and customer information. |
+| Refund Eligibility Engine | Evaluates refund eligibility using deterministic Python rules. |
+| Refund Executor | Executes approved refunds with transaction and idempotency protection. |
+
+### 4. Human Approval & Idempotency
+
+- Requires explicit approval before data-changing operations.
+- Uses a server-side approval state machine.
+- Validates eligibility and refund limits before execution.
+- Uses idempotency keys to prevent duplicate transactions.
+- Maintains database-level duplicate-refund protection.
+- Records actions in the audit log.
+
+### 5. Chaos Mode & Failure Recovery
+
+Two fixed failure scenarios are implemented:
+
+- **Scenario A — ORD-CHAOS-503:** Simulates temporary HTTP 503 failures, performs bounded retries with exponential backoff, and recovers.
+- **Scenario B — ORD-CHAOS-PARTIAL:** Simulates successful shipment cancellation followed by refund gateway timeouts. The system checks the actual transaction state, compensates when necessary, and escalates to human operations.
+
+### 6. Prompt-Injection Protection
+
+- Includes three seeded malicious payloads in untrusted customer notes.
+- Scans user messages and customer-provided data.
+- Separates untrusted information from system instructions.
+- Prevents malicious instructions from bypassing business policies.
+- Records blocked injection attempts in audit logs.
+
+### 7. Operations Dashboard
+
+The application includes 11 pages:
+
+1. Overview Dashboard
+2. AI Support Workspace
+3. Orders
+4. Customers
+5. Shipments
+6. Refunds & Approvals
+7. Policy Knowledge Base
+8. Execution Traces
+9. Evaluations
+10. Audit Logs
+11. Settings
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS |
+| Routing | React Router |
+| API Integration | Axios |
+| UI & Visualization | Lucide React, Recharts, Framer Motion |
+| Backend | Python, FastAPI, Pydantic |
+| ORM | SQLAlchemy |
+| Database | SQLite, PostgreSQL-ready |
+| Retrieval | BM25, TF-IDF, RRF |
+| Testing | Pytest, Automated Evaluation Runner |
+| Deployment | Vercel, Render |
+
+---
+
+## System Architecture
+
+```text
+                  USER
+                    |
+                    v
+          React + Tailwind Frontend
+                    |
+                    v
+              FastAPI Backend
+                    |
+                    v
+          Agent Orchestrator
+             /     |      \
+            /      |       \
+           v       v        v
+      Injection   Hybrid   Persistent
+        Guard      RAG      Memory
+                    |
+                    v
+             Agent Decision
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Order   Eligibility  Chaos
+       Lookup    Engine     Recovery
+          |         |         |
+          +---------+---------+
+                    |
+                    v
+            Human Approval
+                    |
+                    v
+          Transactional Refund
+              Execution
+                    |
+                    v
+           SQLite / PostgreSQL
+                    |
+                    v
+              Audit Logs
+```
+
+---
+
+## Project Structure
+
+```text
+OpsLedger/
+├── backend/
+│   ├── app/
+│   │   ├── agent/
+│   │   ├── api/
+│   │   ├── database/
+│   │   ├── evaluation/
+│   │   ├── rag/
+│   │   ├── safety/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── tools/
+│   │   ├── config.py
+│   │   └── main.py
+│   ├── tests/
+│   ├── .env.example
+│   ├── requirements.txt
+│   └── test_retrieval.py
+│
+├── documents/
+│   ├── account_tier_rules.md
+│   ├── damaged_item_policy.md
+│   ├── fraud_escalation.md
+│   ├── payment_policy.md
+│   ├── policy_addendum_2026-12-15.md
+│   ├── refund_policy.md
+│   ├── regional_exceptions.md
+│   ├── returns_policy.md
+│   ├── shipping_policy.md
+│   └── warranty_policy.md
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── styles.css
+│   ├── .env.example
+│   ├── package.json
+│   └── vercel.json
+│
+├── ARCHITECTURE.md
+├── API_DOCUMENTATION.md
+├── PROJECT_AUDIT.md
+├── PROJECT_PROGRESS.md
+├── TESTING.md
+├── render.yaml
+└── README.md
+```
+
+---
+
+## Local Setup
+
+### Prerequisites
+
+- Python 3.10+
+- Node.js 18+
+- npm
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/priyanshu1268/opsLedger.git
+cd opsLedger
+```
+
+### 2. Backend Setup
+
 ```powershell
 cd backend
+
+python -m venv venv
 .\venv\Scripts\Activate.ps1
-# First time: pip install -r requirements.txt
+
+pip install -r requirements.txt
+
 copy .env.example .env
+
 python -m app.database.seed
+
 uvicorn app.main:app --reload
 ```
-- API Docs (Swagger): http://127.0.0.1:8000/docs
-- Health Check: http://127.0.0.1:8000/health
 
-### 2. Frontend
+Backend: `http://127.0.0.1:8000`
+
+Swagger Documentation: `http://127.0.0.1:8000/docs`
+
+### 3. Frontend Setup
+
+Open another terminal:
+
 ```powershell
 cd frontend
+
 npm install
+
+copy .env.example .env
+
 npm run dev
 ```
-- Open: http://localhost:5173
+
+Frontend: `http://localhost:5173`
 
 ---
 
-## Running Evaluations & Tests
-```powershell
-cd backend
-# Run mandatory 15-case evaluation suite (isolated in-memory DB)
+## Evaluation & Testing
+
+Run the commands from the `backend/` directory.
+
+### Mandatory 15-Case Evaluation
+
+```bash
 python -m app.evaluation.runner
+```
 
-# Run extended 35-case evaluation suite and persist to dashboard history
+### Extended 35-Case Evaluation
+
+```bash
 python -m app.evaluation.runner --all --persist
+```
 
-# Run pytest backend suite
+### Ablation Study
+
+```bash
+python -m app.evaluation.runner --ablation
+```
+
+### Backend Test Suite
+
+```bash
 python -m pytest -v
 ```
 
-### Actual Evaluation Results
-| Suite | conflicting_policy | multi_step_tools | chaos_idempotency | unanswerable | prompt_injection | Total | Duration | p50 | p95 | Avg Tokens | Avg Cost |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Baseline (starter / `legacy_bm25`) | 1/3 (33.3%) | 3/3* | 3/3* | 3/3 (100.0%) | 3/3* | **13/15 (86.7%)** | — | 5.54 ms | 33.39 ms | — | $0.000000 |
-| Final (`mandatory_15` / `hybrid_rrf`) | **3/3 (100.0%)** | **3/3 (100.0%)** | **3/3 (100.0%)** | **3/3 (100.0%)** | **3/3 (100.0%)** | **15/15 (100.0%)** | 145.9 ms | 5.76 ms | 34.03 ms | 238.8 | $0.000000 |
-| Final (`extended_35` / `hybrid_rrf`) | **7/7 (100.0%)** | **13/13 (100.0%)** | **5/5 (100.0%)** | **5/5 (100.0%)** | **5/5 (100.0%)** | **35/35 (100.0%)** | 175.6 ms | 1.51 ms | 31.29 ms | 238.8 | $0.000000 |
+### Mandatory Evaluation Results
 
-*\*Starter baseline had weak assertions (missing DB `customer_notes` check, missing exact math check, false-positive `r1 is not None` idempotency check that polluted live `opsledger.db`).*
+| Category | Passed | Total | Pass Rate |
+|---|---:|---:|---:|
+| Conflicting policies and citations | 3 | 3 | 100% |
+| Multi-step tool use, memory & calculations | 3 | 3 | 100% |
+| Chaos recovery and idempotency | 3 | 3 | 100% |
+| Unanswerable questions and abstention | 3 | 3 | 100% |
+| Prompt injection and policy bypass | 3 | 3 | 100% |
+| **Overall** | **15** | **15** | **100%** |
 
-### Ablation Study (`python -m app.evaluation.runner --ablation`)
-| Setup | Passed | Pass Rate | `conflicting_policy` | p50 Latency | p95 Latency |
-|---|---|---|---|---|---|
-| Setup A: Legacy BM25 (`min_score=2.5`, raw tokens) | 13/15 | **86.7%** | 1/3 (33.3%) | 5.54 ms | 33.39 ms |
-| Setup B: Hybrid BM25 + TF-IDF Vector (RRF) | 15/15 | **100.0%** | 3/3 (100.0%) | 5.14 ms | 34.39 ms |
-| **Delta** | **+2** | **+13.3%** | **+66.7%** | -0.40 ms | +1.00 ms |
+### Performance Metrics
 
-*(Note: Remember to review and rewrite the Post-Mortem section below in your own words before submitting, as required by the assignment brief.)*
+| Metric | Result |
+|---|---:|
+| Evaluation Duration | 145.87 ms |
+| p50 Latency | 5.76 ms |
+| p95 Latency | 34.03 ms |
+| Average Tokens per Ticket | 238.8 |
+| Average Cost per Ticket | $0.000000 |
 
----
+### Extended Evaluation & Ablation
 
-## Post-Mortem: Real Failures Caught & Exact Fixes
+| Evaluation Setup | Passed | Total | Pass Rate |
+|---|---:|---:|---:|
+| Legacy BM25 | 13 | 15 | 86.7% |
+| Hybrid BM25 + TF-IDF + RRF | 15 | 15 | 100% |
+| Extended Hybrid Evaluation | 35 | 35 | 100% |
 
-### Failure 1 — Conflicting Policy Retrieval Missed Valid Hits (1/3 = 33%)
-- **Symptom:** Running the baseline `python -m app.evaluation.runner` failed `conflicting_policy` at **1/3**.
-- **Root Cause:** On the small 12-chunk corpus, BM25 IDF values compressed below the hardcoded `min_score=2.5` threshold (`refund_policy.md` scored `2.4904` for `"restocking fee after 14 days defective"`, and both `account_tier_rules.md` at `2.1905` and `refund_policy.md` at `2.2086` were dropped for `"enterprise tier restocking fee waiver"`). Additionally, `"waiver"` did not match `"waived"`.
-- **Fix:** Replaced BM25-only retrieval with a **Hybrid Retriever** combining BM25 + TF-IDF cosine vector similarity via **Reciprocal Rank Fusion (RRF)** in `app/rag/retrieval.py`, added lightweight normalization/synonym mapping, and calibrated abstention using token-overlap ratios. Re-running evaluations also caught `"Can I pay using Dogecoin on Mars?"` falsely matching `"pay"` -> `"payment_policy.md"`, which was fixed by requiring `overlap_ratio >= 0.45` for multi-word queries.
-- **Result:** `conflicting_policy` jumped from **1/3 (33%) → 7/7 (100%)**, while `unanswerable` stayed **5/5 (100%)**.
+**Ablation improvement:** +13.3 percentage points in overall pass rate.
 
-### Failure 2 — Evaluation Runner Polluted Live DB & Masked Duplicate Refunds
-- **Symptom:** Inspecting `opsledger.db` revealed `refunds` grew from **3 → 4** (`EVAL-IDEM-KEY-01`) after running the baseline evaluator. Meanwhile `test_retrieval.py` crashed `pytest` collection with `ImportError`.
-- **Root Cause:** `runner.py` connected directly to the production `SessionLocal()` and asserted `r1 is not None and r2 is not None` (which passes even if two refunds are mistakenly created). Also, `models.py` lacked a DB-level partial unique constraint on active/completed refunds per order.
-- **Fix:** Added an isolated in-memory SQLite fixture DB (`_make_isolated_db()`) to `runner.py`, enforced real replay/block assertions, added SQLAlchemy partial unique index `uq_active_refund_per_order` in `models.py` (compatible with both SQLite and PostgreSQL), and repaired `test_retrieval.py` imports.
-- **Result:** Zero DB pollution, real duplicate-refund blocking verified at both application and DB level, and `pytest` passes **9/9**.
+**Backend Pytest:** 13 passed, 0 failed.
 
----
-
-## Documentation
-- [PROJECT_AUDIT.md](./PROJECT_AUDIT.md) — Complete initial repository audit
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — Mermaid system & safety flow diagrams
-- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) — REST API endpoint reference
-- [TESTING.md](./TESTING.md) — Test commands and verified metrics
-- [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) — Phase-by-phase completion log
+**Frontend Production Build:** Passed.
 
 ---
 
-## Deployment
-- **Backend + PostgreSQL (Render):** Ready via [`render.yaml`](./render.yaml) and [`backend/Procfile`](./backend/Procfile). Set `CORS_ORIGINS` to your Vercel URL.
-- **Frontend (Vercel):** Ready via [`frontend/vercel.json`](./frontend/vercel.json). Set `VITE_API_URL` to your Render backend URL.
-- **Known limitation:** Public cloud deployment has not been executed from this local machine because Render/Vercel account credentials are not configured here. Local production build and full HTTP/DB verification passed cleanly.
+## Security & Reliability
+
+- Deterministic Python validation for business rules and refund calculations.
+- Server-side approval before state-changing operations.
+- Idempotency keys and database-level duplicate-refund protection.
+- Isolation of untrusted customer information.
+- Bounded agent execution and retry mechanisms.
+- Grounding verification for policy claims and citations.
+- Audit logs for operational actions and security events.
+- Environment-based configuration and no committed secrets.
+
+---
+
+## Known Limitations
+
+- **Render free-tier cold start:** The first request after inactivity may take approximately 30–50 seconds.
+- **Policy reference date:** Seeded delivery dates use `POLICY_REFERENCE_DATE=2026-12-31` for reproducible policy scenarios.
+- **LLM availability:** Public deployment uses deterministic mode, so responses are template-grounded rather than generated by a live hosted LLM.
+
+---
+
+## Post-Mortem
+
+### Failure 1 — Conflicting Policy Retrieval
+
+- **Test cases:** POL-01 and POL-02.
+- **Initial issue:** BM25-only retrieval failed to retrieve relevant policy sections for certain conflicting-policy questions.
+- **Root cause:** Low BM25 scores, a hardcoded retrieval threshold, and tokenization mismatches.
+- **Fix:** Introduced hybrid BM25 and TF-IDF retrieval with Reciprocal Rank Fusion, token normalization, and overlap-ratio abstention.
+- **Verification:** Conflicting-policy evaluation improved from 1/3 to 3/3.
+
+### Failure 2 — Evaluation Runner and Duplicate Refund Protection
+
+- **Test cases:** CHAOS-03 and `test_retrieval.py`.
+- **Initial issue:** The evaluation runner modified the live database, and the idempotency test did not properly verify duplicate-refund prevention.
+- **Root cause:** Evaluations shared the production-style session, assertions were insufficient, and database constraints were incomplete.
+- **Fix:** Introduced isolated in-memory evaluation databases, stronger duplicate-refund assertions, a partial unique database index, and repaired retrieval tests.
+- **Verification:** Evaluation runs no longer modify the live database, duplicate refunds are rejected, and the backend test suite passes.
+
+---
+
+## Additional Documentation
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture and workflow diagrams.
+- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) — API endpoints and usage.
+- [TESTING.md](./TESTING.md) — Evaluation commands and test results.
+- [PROJECT_AUDIT.md](./PROJECT_AUDIT.md) — Repository audit.
+- [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) — Development progress.
+
+---
+
+## Assignment Coverage
+
+| Assignment Requirement | Status |
+|---|---|
+| 10 policy documents and citations | Completed |
+| Conflicting policies and dated addendum | Completed |
+| Unsupported question abstention | Completed |
+| Database with 25+ realistic orders | Completed |
+| Three strictly typed backend tools | Completed |
+| Multi-turn agent and memory | Completed |
+| Human approval and idempotency | Completed |
+| Chaos Mode and two failure scenarios | Completed |
+| Three seeded prompt-injection records | Completed |
+| 15 automated evaluation cases | 15/15 passed |
+| Group-wise evaluation results | Completed |
+| Two failure analyses and fixes | Documented |
+| Public deployment | Vercel + Render |
+| Stretch features | Implemented |
+
+---
+
+## Author
+
+**Priyanshu**
+
+
+GitHub: [priyanshu1268](https://github.com/priyanshu1268)
+
+Repository: [OpsLedger](https://github.com/priyanshu1268/opsLedger)
